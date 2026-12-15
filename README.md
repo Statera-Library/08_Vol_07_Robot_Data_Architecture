@@ -5,258 +5,107 @@
 - [Statera Library Portal](https://statera-library.github.io/)
 <!-- PAI-SG-LINKS:END -->
 
-# Statera Working Group — Physical AI Knowledge Initiative
+# Robot Data Architecture
 
 > **Repository Status: Manuscript Upload in Progress**  
 > The manuscript and technical materials for this repository are currently being prepared and uploaded. Please check back for updates.
 
+## About This Volume
+
+**Robot Data Architecture** establishes the information foundation for robots and fleets that continuously interact with physical environments. A robot produces more than discrete software records: it generates timestamped sensor observations, actuator feedback, localization estimates, missions, operational events, diagnostic information, AI training samples, and configuration histories. Those outputs differ in data volume, temporal behavior, spatial coordinates, operational importance, retention requirements, and downstream users. This volume studies how to transform heterogeneous physical observations into consistent, secure, interpretable, and reusable information. Its twelve chapters connect domain-driven data modeling, ingestion and transformation pipelines, telemetry, event streaming, time-series stores, sensor media management, robot AI datasets, digital twins, governance, annotation, synthetic data, and engineering case studies. The emphasis is on coherent data contracts and lifecycle control rather than choosing one database or transport protocol for every workload.
+
+**Chapter 01 — Data Modeling** introduces the meaning of data in a robotic domain and explains why schemas must begin with operational concepts rather than arbitrary message structures. The chapter develops Domain-Driven Design as a basis for defining shared terms such as Robot, Mission, Task, Pose, Sensor, Battery, Fault, Map, and Fleet. These concepts create a common language between embedded control, ROS 2 middleware, cloud services, fleet management, analytics, and AI teams. A robust model distinguishes robot identity from runtime state, a command from the event confirming its execution, and a calibrated measurement from the unprocessed data supplied by a sensor. Entity identifiers, references between domains, units, coordinate frames, timestamp semantics, and schema versioning preserve consistency when hardware and software change. The practical outcome is an information architecture capable of serving multiple robot platforms without erasing their essential physical differences.
+
+**Chapter 02 — Data Pipelines** considers how raw observations flow from a physical robot into operational stores, analytical systems, training platforms, and long-term archives. The source manuscript distinguishes Extract–Transform–Load (ETL), Extract–Load–Transform (ELT), and continuous streaming as complementary strategies. ETL is useful when destination schemas and quality rules are defined in advance; ELT can retain raw inputs for downstream transformation and later reprocessing; streaming supports time-sensitive decisions and continuously updated state. Pipeline design includes collection, validation, normalization, unit conversion, timestamp correction, deduplication, buffering, batching, transmission, storage, and quality monitoring. Intermittent wireless connectivity, large sensor payloads, and heterogeneous software versions require careful handling of partial uploads, retries, idempotency, and recovery. Each transformation should remain traceable to its inputs so that a model, diagnostic report, or engineering conclusion can be reproduced after the fact.
+
+**Chapter 03 — Telemetry Architecture** focuses on the continuous measurements required to understand robot behavior, resource health, mission progress, and system reliability. In the manuscript, the telemetry lifecycle follows the sequence **collect, transfer, store, and analyze**. Measurements can include battery voltage and current, motor temperature, encoder-derived speed, processor utilization, memory use, wireless-network quality, localization confidence, fault codes, and safety-related state. Each record should carry stable source identifiers, meaningful units, event or measurement time, sampling context, and quality metadata. The chapter considers telemetry agents that obtain selected ROS 2, operating-system, hardware, and application signals without interrupting deterministic control. Sampling policies must balance operational value, onboard bandwidth, storage limits, edge processing, and network availability. Fleet monitoring then converts individual measurements into histories, trends, alarms, reliability indicators, and evidence for maintenance planning, while separating supervisory analytics from local safety functions.
+
+**Chapter 04 — Event Streaming** explains the difference between an event recording something that occurred and a command requesting future behavior. A mission dispatch represents intent, while a mission-started or waypoint-reached event records an observed transition. Event streams can convey robot motion states, charging transitions, faults, resource allocation, diagnostic alerts, and task completion to independent consumers such as fleet services, maintenance applications, dashboards, and historical stores. The chapter introduces event definitions, schema contracts, serialization, identifiers, timestamps, correlation references, and causation links. Delivery semantics, partitions, ordering, duplicates, retries, consumer offsets, replay, and schema evolution influence whether an operational history can be interpreted reliably. A distributed event platform should preserve explicit distinctions between the system that authoritatively changes physical state and downstream consumers that merely react to recorded events. The architecture aims to decouple services without losing causality or accountability.
+
+**Chapter 05 — Time Series Data** examines records whose meaning depends on their temporal order. Currents, voltages, velocity, joint positions, thermal states, localization confidence, sensor quality, and execution latency all change over time. The original manuscript begins by distinguishing measurement timestamps, monotonic timing behavior, and the different times recorded by acquisition, publication, ingestion, and persistence systems. A time-series schema needs the measured value together with robot and sensor identity, unit, calibration or configuration context, and clear timestamp semantics. The chapter considers sampling rates, clock synchronization, gaps, delayed arrivals, out-of-order observations, aggregation, retention, indexing, and downsampling for both detailed diagnostics and long-term trends. Data stores and queries should support reconstructing significant behavior around faults while controlling storage growth across fleets. Reliability analysis depends as much on accurate time and context as on nominal database performance.
+
+**Chapter 06 — Sensor Data Management** addresses the size, diversity, and calibration sensitivity of image, point-cloud, depth, and inertial observations. RGB and depth cameras create high-volume image sequences with pixel formats, intrinsics, exposure metadata, and frame rates; LiDARs produce spatial measurements requiring coordinate-frame and time references; IMUs generate motion signals at frequencies that may differ from camera acquisition. The manuscript stresses that perception data must preserve the temporal and spatial relationships among sources. Practical design therefore includes sensor calibration identifiers, extrinsic transformations, time synchronization, file or stream formats, compression tradeoffs, integrity checks, storage tiers, and selective recording. A dataset should identify the robot, physical installation, operating environment, sensor configuration, and collection procedure that produced it. Without such context, even high-quality recordings may become unusable for sensor fusion, model benchmarking, or failure reconstruction.
+
+**Chapter 07 — AI Data Architecture** integrates raw robotic observations with the managed lifecycle of machine learning and Physical AI systems. The source chapter describes a **train, validation, and deployment** flow in which real-world robot data, fleet operations, testing, and simulation supply candidate observations. Data is checked for integrity, synchronized where necessary, associated with calibration and configuration metadata, divided into meaningful episodes or samples, and prepared for supervised, self-supervised, imitation, or other relevant learning workflows. Dataset provenance, split design, leakage prevention, class or condition coverage, quality gates, artifact versions, and evaluation records are essential to comparing models fairly. Deployed models create additional feedback through predictions, confidence measurements, intervention events, error cases, and operational outcomes. The objective is a traceable feedback loop from physical observation to model release and back, with explicit boundaries between experimental AI datasets and safety-related robot control.
+
+**Chapter 08 — Digital Twin Data** establishes the information flow required to maintain a virtual representation of a physical robot and its operational surroundings. The manuscript distinguishes relatively static engineering records—mechanical geometry, configuration, component identities, sensor positions, calibration data, and software versions—from rapidly changing states such as position, velocity, load, temperature, faults, battery condition, and mission progress. A practical digital twin architecture needs stable asset identifiers, model-to-physical mappings, synchronized observations, state-update rules, provenance, and clear authority for corrections. Data may be consumed by simulators, visualization interfaces, maintenance systems, scenario evaluators, and fleet analytics. The quality of a twin depends on freshness, calibration, consistency, and the assumptions embedded in engineering models; a visual dashboard alone does not make a virtual representation physically faithful. Data architecture supports continuous alignment between real operations and the digital model while documenting uncertainty.
+
+**Chapter 09 — Data Governance** treats robotic data as a managed organizational asset over its entire lifecycle. Robot observations may contain sensitive operational details, spatial images of people or facilities, diagnostic information, trade secrets, and model training data from many locations and owners. The source chapter establishes governance across modeling, telemetry, event records, sensor stores, AI datasets, digital twins, annotation, and synthetic data. Governance includes clear ownership and stewardship, classification, access permissions, retention schedules, permissible uses, auditability, quality indicators, and rules for sharing or deleting data. Technical controls should provide dataset lineage, schema registers, configuration records, encryption where required, role-based access, and integrity verification. Cross-platform or cross-organization collaboration particularly benefits from explicit intellectual-property and confidentiality boundaries. Governance should be incorporated into collection and processing systems rather than appended after data has already proliferated.
+
+**Chapter 10 — Data Annotation Pipeline** focuses on transforming selected observations into reliable labels for perception, prediction, navigation, manipulation, and learned policy development. The manuscript frames annotation as a controlled pipeline balancing **quality, speed, and cost**. Depending on the task, labels may include object categories, bounding boxes, segmentation masks, point-cloud classes, object poses, tracks, contact events, trajectory segments, actions, demonstrations, and task outcomes. A successful workflow defines annotation schemas and acceptance criteria before assigning work, then supports sample selection, tool configuration, human labeling, automatic pre-labeling where justified, review, disagreement resolution, and dataset versioning. Quality assurance includes representative samples, guidelines, inter-annotator agreement, consistency tests, and feedback from model evaluation. Annotation data must remain linked to the source recordings, calibration context, and label schema revision, because changes in label meaning can silently invalidate training comparisons.
+
+**Chapter 11 — Synthetic Data Management** examines simulated data as a controlled complement to expensive, incomplete, or hazardous real-world collection. As the source manuscript explains, robots cannot practically experience every lighting condition, obstacle configuration, weather scenario, contact event, and rare operational failure through physical testing alone. Simulation environments may generate images, depth frames, segmentation, point clouds, poses, trajectories, contact labels, and ground-truth metadata for training or evaluation. These assets require versioned scenario definitions, simulator and renderer settings, random seeds, environmental parameters, sensor models, generation pipelines, quality checks, and storage policies. Data teams must distinguish synthetic observations from actual sensor recordings and maintain traceability for both. Domain randomization and scenario diversity can improve coverage, but synthetic realism and useful transfer to deployed machines require independent evaluation against real data. Managed synthetic datasets support reproducible experiments without being mistaken for proof of real-world robustness.
+
+**Chapter 12 — Data Case Studies** combines the preceding concepts into representative robot and fleet data architectures. The source manuscript begins with an indoor AMR telemetry pipeline, showing how battery condition, motor information, localization quality, mission states, safety events, and diagnostics can be collected onboard, filtered at the edge, transferred over intermittent Wi-Fi, and analyzed centrally. Local buffering, timestamps, retransmission, and time-series persistence are necessary because real robots cannot assume uninterrupted connectivity. Other case-oriented engineering discussions bring together data models, events, sensor storage, AI dataset preparation, digital twins, annotation, synthetic data, and governance. A complete case study should document the physical robot configuration, signal inventory, data-flow architecture, schemas, sampling budgets, retention rules, security assumptions, failure handling, and acceptance tests. Architectural examples are not claims of measured field performance or product certification unless supporting evidence is provided.
+
+Across these chapters, a consistent architectural principle emerges: **data meaning, quality, timing, and provenance are as important as transport bandwidth and storage capacity**. Robot-specific streams should not be reduced to anonymous files or database rows; records must preserve identifiers, coordinate frames, units, sensor configurations, software revisions, mission context, and relationships between observed events. Real-time control remains local and appropriately isolated, while data-management layers provide supervisory visibility, historical reconstruction, engineering diagnosis, and learning capabilities. A staged data architecture can place collection and filtering on the robot, synchronization and processing on local infrastructure, and collaborative storage or analytics in broader platforms, according to confidentiality, latency, reliability, and cost requirements.
+
+Within the **Statera Library** and **Physical AI Spider Grid (PAI-SG)**, robot data architecture supports the progression from locally observed physical intelligence to collective engineering knowledge. **Edge AI** can collect and preprocess robot observations close to the physical system; **On-Premise AI** can coordinate dataset processing, simulation, annotation, validation, and fleet-specific analytics; **Cloud AI** can enable controlled knowledge sharing and large-scale lifecycle intelligence. Data contracts and governance connect these levels while preserving local autonomy and safety. This volume is a technical manuscript and architecture reference: it does not assert that particular data pipelines are deployed in production, that synthetic datasets guarantee real-world performance, or that external certification has been completed.
+
+---
+
+## Chapter Directory
+
+- [Chapter 01 — Data Modeling](Chapter_01_Data_Modeling/)
+- [Chapter 02 — Data Pipelines](Chapter_02_Data_Pipelines/)
+- [Chapter 03 — Telemetry Architecture](Chapter_03_Telemetry_Architecture/)
+- [Chapter 04 — Event Streaming](Chapter_04_Event_Streaming/)
+- [Chapter 05 — Time Series Data](Chapter_05_Time_Series_Data/)
+- [Chapter 06 — Sensor Data Management](Chapter_06_Sensor_Data_Management/)
+- [Chapter 07 — AI Data Architecture](Chapter_07_AI_Data_Architecture/)
+- [Chapter 08 — Digital Twin Data](Chapter_08_Digital_Twin_Data/)
+- [Chapter 09 — Data Governance](Chapter_09_Data_Governance/)
+- [Chapter 10 — Data Annotation Pipeline](Chapter_10_Data_Annotation_Pipeline/)
+- [Chapter 11 — Synthetic Data Management](Chapter_11_Synthetic_Data_Management/)
+- [Chapter 12 — Data Case Studies](Chapter_12_Data_Case_Studies/)
+
+---
+
+# Statera Working Group — Physical AI Knowledge Initiative
 
 ## About This Working Group
 
-The Statera Working Group is an open technical knowledge initiative dedicated to building a systematic body of knowledge around **Physical AI, autonomous robotics, embodied intelligence, robot software, AI infrastructure, and intelligent mobility systems**.
-
-The repositories maintained under this organization are primarily structured as technical manuscripts, reference architectures, engineering studies, and conceptual books intended to explore the technologies required for the next generation of Physical AI systems.
-
-This initiative is led by **Richard Minsoo Go, Head of AI at Hills Robotics**, with a particular focus on connecting artificial intelligence research with deployable physical systems.
-
-Our objective extends beyond conventional robotics. We are exploring architectures in which robots become intelligent physical agents connected through Edge AI, On-Premise AI, foundation models, world models, simulation environments, data infrastructure, fleet intelligence, and enterprise systems.
+The **Statera Working Group** is an open technical knowledge initiative dedicated to building a systematic technical knowledge base around **Physical AI, autonomous robotics, embodied intelligence, robot software, data infrastructure, and intelligent mobility systems**. Its repositories contain technical manuscripts, reference architectures, and engineering studies that connect foundational concepts with practical development. The initiative is coordinated by **Richard Minsoo Go** and encourages reproducible research and interdisciplinary collaboration.
 
 ---
 
-## Hills Robotics
-
-**Hills Robotics** is a robotics technology company based in the Pangyo technology ecosystem in South Korea.
-
-The company originated from autonomous indoor mobile robotics and has developed technologies for autonomous navigation, intelligent mobile robots, robot management systems, and multi-robot operation.
-
-Our current technology roadmap extends significantly beyond conventional indoor AMRs.
-
-We are developing **high-performance autonomous robotic platforms capable of operating in outdoor and complex real-world environments**, where perception, localization, planning, control, multi-sensor fusion, real-time AI inference, safety, and fleet intelligence must operate as an integrated system.
-
-Hills Robotics is a startup with a compact engineering organization. Rather than attempting to compete through manufacturing scale alone, our strategy is to build highly integrated Physical AI architectures capable of connecting robotics, artificial intelligence, data infrastructure, and real-world business operations.
-
-Official Website:
-
-https://hillslogis.com/
-
----
-
-## Physical AI Spider Grid (PASG)
+## Physical AI Spider Grid (PAI-SG)
 
 ![Physical AI Spider Grid](assets/Spider_Grid.png)
 
-The **Physical AI Spider Grid (PASG)** represents our architectural vision for connecting autonomous machines, Edge AI, On-Premise AI, Cloud AI, mobility platforms, and enterprise intelligence into a unified Physical AI ecosystem.
-
-The architecture is designed around three major intelligence layers.
-
-**Edge AI** provides real-time intelligence directly on autonomous machines. Perception, sensor fusion, localization, mapping, planning, control, safety, and real-time inference are executed as close as possible to the physical system.
-
-**On-Premise AI** provides collective intelligence across robots and operational environments. High-performance GPU computing, data lakes, digital twins, simulation, training, fleet orchestration, robot management systems, and enterprise integration can be consolidated into what we describe as an **Intelligence Cabinet**.
-
-**Cloud AI** extends the architecture toward foundation models, global learning, cross-domain knowledge, large-scale model development, and distributed intelligence.
-
-The objective is not merely to build another generation of mobile robots.
-
-We intend to push **Edge AI and On-Premise AI toward the practical frontier of contemporary artificial intelligence**, while maintaining the deterministic control, reliability, safety, latency, and operational constraints required by real physical systems.
-
-Physical AI becomes substantially more valuable when intelligence is connected to actual business problems. Therefore, PASG is designed to connect autonomous machines with operational workflows, enterprise systems, data infrastructure, fleet management, simulation, optimization, and business decision processes.
-
-The result is an architecture in which AI does not simply analyze the physical world. It can **perceive, understand, decide, coordinate, act, learn, and continuously improve within it.**
-
----
-
-## Beyond Conventional Mobile Robots
-
-The robotic systems currently under development at Hills Robotics should not be understood simply as conventional mobility robots.
-
-Our direction includes **high-performance autonomous outdoor robotic platforms** designed for demanding real-world missions and environments.
-
-These systems combine high-performance onboard computing, multi-modal sensing, autonomous navigation, real-time perception, localization, planning, safety systems, and Edge AI. At the infrastructure level, they can be connected to an Intelligence Cabinet providing On-Premise AI, GPU computing, fleet intelligence, data management, digital twins, simulation, training, and operational orchestration.
-
-This creates a distributed intelligence architecture spanning:
-
-**Physical Robot → Edge AI → Physical AI Spider Grid → Intelligence Cabinet / On-Premise AI → Cloud AI → Enterprise & Business Systems**
-
-Some next-generation outdoor autonomous platforms and related technologies are not yet presented on the current Hills Robotics public website.
-
-For information regarding these systems, please contact us directly.
+The **Physical AI Spider Grid (PAI-SG)** connects **Edge AI**, **On-Premise AI**, and **Cloud AI** with physical robotic systems. The Edge layer supports local data acquisition, preprocessing, and time-sensitive robotic execution; On-Premise infrastructure supports integrated data engineering, simulation, AI training, evaluation, and operational analytics; Cloud infrastructure supports controlled knowledge sharing and lifecycle intelligence. Common data contracts, provenance, and governance provide continuity between these layers without replacing essential local safety and control responsibilities.
 
 ---
 
 ## Global Collaboration
 
-Hills Robotics is currently participating in multiple projects in Korea and internationally.
-
-We are actively interested in building relationships with organizations that can complement our technology with **global sales networks, distribution channels, system integration capabilities, manufacturing ecosystems, AI infrastructure, robotics technologies, research capabilities, or strategic investment.**
-
-Several technology and business collaborations are already underway. Some partners, projects, system architectures, and commercial programs cannot be publicly disclosed because they are subject to confidentiality and business agreements.
-
-We believe that the emerging Physical AI ecosystem cannot be built by a single company.
-
-It requires a global network connecting robotics companies, AI researchers, semiconductor and computing companies, sensor manufacturers, software developers, universities, system integrators, industrial customers, investors, and global distribution partners.
-
-We have now begun our serious exploration of the **Physical AI frontier**, and we welcome connections with people and organizations who want to build this ecosystem together.
+The Statera Working Group welcomes robotics engineers, data architects, researchers, AI practitioners, universities, and industry organizations interested in practical Physical AI, robot data systems, reproducible experimentation, and technical knowledge exchange.
 
 ---
 
 ## Research, Contribution, and Donation
 
-The repositories of the Statera Working Group are intended to contribute to the broader technical discussion around Physical AI.
-
-Researchers, engineers, developers, companies, universities, and independent contributors interested in these subjects are welcome to connect with us.
-
-If you would like to collaborate on Physical AI or autonomous robotics, participate in research or technology development, discuss international business cooperation, propose technology or platform integration, contribute technical knowledge, or support this GitHub knowledge initiative through sponsorship or donation, please contact us.
+This repository supports education, research, and engineering collaboration. Technical contributions, research partnerships, sponsorship, and donations supporting the initiative are welcome. Contributors should respect applicable confidentiality, intellectual-property, and data-governance requirements.
 
 ---
 
 ## Contact
 
 **Richard Minsoo Go**  
-Head of AI, Hills Robotics  
 Statera Working Group
 
 **Personal / Research Contact:**  
-gominsoo888@gmail.com
+[gominsoo888@gmail.com](mailto:gominsoo888@gmail.com)
 
-**Hills Robotics / Business Contact:**  
-minsoo.go@hillslogis.com
+**Professional / Business Contact (Hills Robotics):**  
+[minsoo.go@hillslogis.com](mailto:minsoo.go@hillslogis.com)
 
-**Hills Robotics:**  
-https://hillslogis.com/
-
-For inquiries regarding **next-generation outdoor autonomous robotic platforms, Physical AI Spider Grid, Intelligence Cabinet, Edge AI, or On-Premise AI architectures** that are not yet publicly presented on the company website, please contact us directly.
+**LinkedIn:**  
+[Richard Minsoo Go](https://www.linkedin.com/in/ACoAAE9zpOEBysVwMVitPiTSBZFTYakIHHJ9yEo)
 
 ---
 
-**Physical AI Spider Grid (PASG)**  
-*Connecting Physical Intelligence — From Edge to Collective Intelligence — For a Smarter Real World*
-
-**Many Robots · One Intelligence · A Smarter Tomorrow**
-
----
-
-# Statera Working Group — Physical AI 지식 프로젝트
-
-> **저장소 상태: 원고 업로드 진행 중**  
-> 현재 이 저장소의 원고 및 기술 자료를 준비하여 업로드하고 있습니다. 순차적으로 업데이트될 예정입니다.
-
-
-## 워킹 그룹 소개
-
-Statera Working Group은 **피지컬 AI(Physical AI), 자율주행 로보틱스(Autonomous Robotics), 체화 지능(Embodied Intelligence), 로봇 소프트웨어(Robot Software), AI 인프라(AI Infrastructure), 지능형 모빌리티(Intelligent Mobility)**에 관한 체계적인 기술 지식 체계를 구축하기 위한 오픈 기술 지식 프로젝트입니다.
-
-이 GitHub Organization의 저장소들은 차세대 Physical AI 시스템에 필요한 기술을 연구하고 정리하기 위한 기술 원고, 참조 아키텍처(Reference Architecture), 엔지니어링 연구 및 개념서 형태로 구성되고 있습니다.
-
-이 프로젝트는 **Hills Robotics의 Head of AI인 Richard Minsoo Go**가 주도하고 있으며, 인공지능 연구를 실제 물리 시스템에 적용 가능한 기술 구조로 연결하는 것을 중요한 목표로 하고 있습니다.
-
-우리가 연구하는 대상은 기존 로봇 기술에 한정되지 않습니다. 로봇이 엣지 AI(Edge AI), 온프레미스 AI(On-Premise AI), 파운데이션 모델(Foundation Model), 월드 모델(World Model), 시뮬레이션(Simulation), 데이터 인프라(Data Infrastructure), 플릿 인텔리전스(Fleet Intelligence), 기업 시스템(Enterprise System)과 연결된 지능형 물리 에이전트(Intelligent Physical Agent)로 발전하는 구조를 연구하고 있습니다.
-
----
-
-## Hills Robotics
-
-**Hills Robotics**는 대한민국 판교 기술 생태계를 기반으로 활동하는 로보틱스 기술 기업입니다.
-
-회사는 실내 자율주행 모바일 로봇(Autonomous Indoor Mobile Robot)을 기반으로 성장했으며, 자율주행(Autonomous Navigation), 지능형 이동 로봇(Intelligent Mobile Robot), 로봇 관리 시스템(Robot Management System), 다중 로봇 운영(Multi-Robot Operation) 기술을 개발해 왔습니다.
-
-현재 Hills Robotics의 기술 로드맵은 기존 실내 AMR의 범위를 크게 넘어가고 있습니다.
-
-우리는 실외 및 복잡한 실제 환경에서 운용할 수 있는 **고성능 자율주행 로봇 플랫폼(High-Performance Autonomous Robotic Platform)**을 개발하고 있습니다. 이러한 시스템에서는 인지(Perception), 위치추정(Localization), 경로계획(Planning), 제어(Control), 다중 센서 융합(Multi-Sensor Fusion), 실시간 AI 추론(Real-Time AI Inference), 안전(Safety), 플릿 인텔리전스(Fleet Intelligence)가 하나의 통합 시스템으로 동작해야 합니다.
-
-Hills Robotics는 소규모 엔지니어링 조직을 가진 스타트업입니다. 단순한 제조 규모의 경쟁보다는 로보틱스, 인공지능, 데이터 인프라와 실제 비즈니스 운영을 연결하는 고도화된 Physical AI 아키텍처 구축을 중요한 전략으로 추진하고 있습니다.
-
-회사 홈페이지:
-
-https://hillslogis.com/
-
----
-
-## Physical AI Spider Grid (PASG)
-
-![Physical AI Spider Grid](assets/Spider_Grid.png)
-
-**Physical AI Spider Grid(PASG)**는 자율주행 로봇, Edge AI, On-Premise AI, Cloud AI, 모빌리티 플랫폼과 기업 인텔리전스(Enterprise Intelligence)를 하나의 Physical AI 생태계로 연결하기 위한 우리의 아키텍처 비전입니다.
-
-Edge AI에서는 로봇에 직접 탑재된 컴퓨팅 시스템을 기반으로 인지, 센서 융합, 위치추정, 매핑, 경로계획, 제어, 안전 및 실시간 AI 추론을 수행합니다.
-
-On-Premise AI는 여러 로봇과 운영 환경을 연결하는 집단 지능(Collective Intelligence)을 담당합니다. 고성능 GPU 컴퓨팅, 데이터 레이크(Data Lake), 디지털 트윈(Digital Twin), 시뮬레이션, 학습(Training), 플릿 오케스트레이션(Fleet Orchestration), RMS 및 기업 시스템 연동 기능을 우리가 **Intelligence Cabinet**이라고 부르는 구조에 통합할 수 있습니다.
-
-Cloud AI는 이를 파운데이션 모델(Foundation Model), 글로벌 학습(Global Learning), 도메인 간 지식(Cross-Domain Knowledge), 대규모 모델 개발 및 분산 지능(Distributed Intelligence)의 영역으로 확장합니다.
-
-우리의 목표는 단순히 새로운 이동 로봇을 만드는 것이 아닙니다.
-
-우리는 실제 물리 시스템이 요구하는 결정론적 제어(Deterministic Control), 신뢰성(Reliability), 안전(Safety), 지연시간(Latency) 및 운영 제약을 충족하면서 **Edge AI와 On-Premise AI를 현대 인공지능 기술의 실용적 최전선까지 발전시키는 것**을 목표로 합니다.
-
-또한 Physical AI는 실제 비즈니스 문제와 연결될 때 더 큰 가치를 만들 수 있습니다. PASG는 자율 시스템을 운영 워크플로(Operational Workflow), 기업 시스템, 데이터 인프라, 플릿 관리, 시뮬레이션, 최적화 및 비즈니스 의사결정 과정과 연결하도록 설계되고 있습니다.
-
-궁극적으로 AI가 물리 세계를 단순히 분석하는 것을 넘어 **인지하고(Perceive), 이해하고(Understand), 판단하고(Decide), 협업하고(Coordinate), 행동하고(Act), 학습하며(Learn), 지속적으로 개선하는(Continuously Improve)** 구조를 만드는 것이 목표입니다.
-
----
-
-## 기존 모바일 로봇을 넘어
-
-현재 Hills Robotics가 개발하고 있는 로봇 시스템은 일반적인 이동형 로봇만으로 이해해서는 안 됩니다.
-
-우리의 개발 방향에는 실제 환경의 고난도 임무를 수행하기 위한 **고성능 실외 자율주행 로봇 플랫폼(High-Performance Outdoor Autonomous Robotic Platform)**이 포함되어 있습니다.
-
-이러한 시스템은 고성능 온보드 컴퓨팅(Onboard Computing), 다중 센서(Multi-Modal Sensing), 자율주행, 실시간 인지, 위치추정, 경로계획, 안전 시스템 및 Edge AI를 통합합니다. 인프라 계층에서는 Intelligence Cabinet을 통해 On-Premise AI, GPU 컴퓨팅, 플릿 인텔리전스, 데이터 관리, 디지털 트윈, 시뮬레이션, 학습 및 운영 오케스트레이션과 연결될 수 있습니다.
-
-전체 구조는 다음과 같은 분산 지능(Distributed Intelligence) 아키텍처로 발전합니다.
-
-**Physical Robot → Edge AI → Physical AI Spider Grid → Intelligence Cabinet / On-Premise AI → Cloud AI → Enterprise & Business Systems**
-
-현재 Hills Robotics 공식 홈페이지에는 이러한 차세대 실외 자율주행 플랫폼 및 일부 관련 기술이 아직 공개되어 있지 않습니다.
-
-관련 시스템에 대한 자세한 내용은 별도로 문의해 주시기 바랍니다.
-
----
-
-## 글로벌 협업
-
-Hills Robotics는 현재 한국뿐만 아니라 여러 글로벌 프로젝트를 진행하고 있습니다.
-
-특히 **글로벌 판매망(Global Sales Network), 유통 채널(Distribution Channel), 시스템 통합(System Integration), 제조 생태계(Manufacturing Ecosystem), AI 인프라, 로보틱스 기술, 연구 역량 또는 전략적 투자 역량**을 통해 상호 보완할 수 있는 글로벌 파트너와의 협력을 적극적으로 모색하고 있습니다.
-
-현재도 여러 기술 및 비즈니스 협력이 진행되고 있습니다. 다만 일부 파트너, 프로젝트, 시스템 아키텍처 및 상업 프로그램은 기밀유지 및 비즈니스 계약에 따라 공개할 수 없습니다.
-
-Physical AI 생태계는 한 회사만으로 구축할 수 없다고 생각합니다.
-
-로봇 기업, AI 연구자, 반도체 및 컴퓨팅 기업, 센서 제조사, 소프트웨어 개발자, 대학, 시스템 통합 기업, 산업 고객, 투자자 및 글로벌 유통 파트너가 연결되는 국제적인 네트워크가 필요합니다.
-
-우리는 이제 본격적으로 **Physical AI의 새로운 영역을 개척하기 시작했으며**, 이 생태계를 함께 만들어 갈 세계 각국의 기업과 전문가들의 연결을 환영합니다.
-
----
-
-## 연구·기여·후원
-
-Statera Working Group의 저장소들은 Physical AI에 관한 기술적 논의를 확장하고 지식을 축적하는 것을 목적으로 합니다.
-
-관련 분야의 연구자, 엔지니어, 개발자, 기업, 대학 및 독립 기여자의 참여와 교류를 환영합니다.
-
-Physical AI 및 자율주행 로보틱스 공동개발, 연구 협력, 글로벌 사업 협력, 기술 및 플랫폼 통합, GitHub 기술자료 기여 또는 본 GitHub 지식 프로젝트에 대한 후원 및 Donation에 관심이 있다면 연락해 주시기 바랍니다.
-
----
-
-## Contact
-
-**Richard Minsoo Go**  
-Head of AI, Hills Robotics  
-Statera Working Group
-
-**개인 / 연구 연락처:**  
-gominsoo888@gmail.com
-
-**Hills Robotics / 비즈니스 연락처:**  
-minsoo.go@hillslogis.com
-
-**Hills Robotics:**  
-https://hillslogis.com/
-
-현재 회사 홈페이지에 공개되지 않은 **차세대 실외 자율주행 로봇 플랫폼, Physical AI Spider Grid, Intelligence Cabinet, Edge AI 및 On-Premise AI 아키텍처**와 관련한 문의는 별도로 연락해 주시기 바랍니다.
-
----
-
-**Physical AI Spider Grid (PASG)**  
+**Physical AI Spider Grid (PAI-SG)**  
 *Connecting Physical Intelligence — From Edge to Collective Intelligence — For a Smarter Real World*
 
 **Many Robots · One Intelligence · A Smarter Tomorrow**
